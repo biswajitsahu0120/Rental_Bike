@@ -1,0 +1,75 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { CustomerLayout } from './layouts/CustomerLayout';
+import { ProtectedRoute, AdminRoute } from './components/common/ProtectedRoute';
+import { useEffect } from 'react';
+import { useAuthStore } from './store/authStore';
+
+// Customer Pages
+import HomePage from './pages/customer/HomePage';
+import BikesPage from './pages/customer/BikesPage';
+import BikeDetailPage from './pages/customer/BikeDetailPage';
+import BookingPage from './pages/customer/BookingPage';
+import LoginPage from './pages/customer/LoginPage';
+import RegisterPage from './pages/customer/RegisterPage';
+import CustomerDashboard from './pages/customer/CustomerDashboard';
+import MyBookingsPage from './pages/customer/MyBookingsPage';
+
+// Admin Pages
+import AdminLoginPage from './pages/admin/AdminLoginPage';
+import AdminDashboard from './pages/admin/AdminDashboard';
+import BikesManagementPage from './pages/admin/BikesManagementPage';
+import BookingsManagementPage from './pages/admin/BookingsManagementPage';
+
+function App() {
+  const { accessToken, getCurrentUser } = useAuthStore();
+
+  useEffect(() => {
+    // Try to get current user if we have a token
+    if (accessToken) {
+      getCurrentUser().catch(() => {
+        // Token might be expired, user will be redirected to login
+      });
+    }
+  }, [accessToken, getCurrentUser]);
+
+  return (
+    <BrowserRouter>
+      <Routes>
+        {/* Customer Routes */}
+        <Route path="/" element={<CustomerLayout />}>
+          <Route index element={<HomePage />} />
+          <Route path="bikes" element={<BikesPage />} />
+          <Route path="bikes/:id" element={<BikeDetailPage />} />
+          <Route path="booking/:bikeId" element={<ProtectedRoute><BookingPage /></ProtectedRoute>} />
+
+          {/* Account Routes */}
+          <Route path="account" element={<ProtectedRoute />}>
+            <Route index element={<CustomerDashboard />} />
+            <Route path="bookings" element={<MyBookingsPage />} />
+          </Route>
+        </Route>
+
+        {/* Auth Routes */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+
+        {/* Admin Routes */}
+        <Route path="/admin">
+          <Route path="login" element={<AdminLoginPage />} />
+          <Route element={<AdminRoute />}>
+            <Route path="dashboard" element={<AdminDashboard />} />
+            <Route path="bikes" element={<BikesManagementPage />} />
+            <Route path="bookings" element={<BookingsManagementPage />} />
+          </Route>
+          <Route index element={<Navigate to="/admin/dashboard" replace />} />
+        </Route>
+
+        {/* 404 */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;
+
