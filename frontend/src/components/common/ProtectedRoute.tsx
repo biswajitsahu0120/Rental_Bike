@@ -19,11 +19,11 @@ export const AdminRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   const { user } = useAuthStore();
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/admin/login" replace />;
   }
 
   if (user.role !== 'ADMIN') {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/admin/login" replace />;
   }
 
   return children ? <>{children}</> : <Outlet />;

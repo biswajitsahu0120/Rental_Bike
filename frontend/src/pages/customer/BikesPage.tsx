@@ -73,11 +73,17 @@ const BikesPage: React.FC = () => {
           {bikes.map((bike) => (
             <div key={bike.id} className="bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-xl transition-all duration-300">
               <div className="relative overflow-hidden group">
-                <img
-                  src={bike.imageUrl}
-                  alt={bike.name}
-                  className="w-full h-64 object-cover transform group-hover:scale-110 transition-transform duration-500"
-                />
+                {bike.images && bike.images.length > 0 && bike.images[0] ? (
+                  <img
+                    src={bike.images[0]}
+                    alt={bike.name}
+                    className="w-full h-64 object-cover transform group-hover:scale-110 transition-transform duration-500"
+                  />
+                ) : (
+                  <div className="w-full h-64 bg-gray-200 flex items-center justify-center">
+                    <span className="text-gray-400">No image available</span>
+                  </div>
+                )}
                 {bike.available && (
                   <span className="absolute top-4 right-4 bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full">
                     AVAILABLE
@@ -95,6 +101,10 @@ const BikesPage: React.FC = () => {
 
                 <div className="border-t border-b border-gray-200 py-4 mb-4">
                   <div className="grid grid-cols-3 gap-2 text-center text-sm">
+                    <div>
+                      <p className="text-gray-500 text-xs uppercase">Hourly</p>
+                      <p className="font-bold text-orange-600">₹{Number(bike.hourlyRent)}</p>
+                    </div>
                     <div>
                       <p className="text-gray-500 text-xs uppercase">Daily</p>
                       <p className="font-bold text-gray-800">₹{Number(bike.dailyRent)}</p>

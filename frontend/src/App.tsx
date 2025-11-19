@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { CustomerLayout } from './layouts/CustomerLayout';
+import { AdminLayout } from './layouts/AdminLayout';
 import { ProtectedRoute, AdminRoute } from './components/common/ProtectedRoute';
 import { useEffect } from 'react';
 import { useAuthStore } from './store/authStore';
@@ -19,6 +20,7 @@ import AdminLoginPage from './pages/admin/AdminLoginPage';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import BikesManagementPage from './pages/admin/BikesManagementPage';
 import BookingsManagementPage from './pages/admin/BookingsManagementPage';
+import TestAdminPage from './pages/admin/TestAdminPage';
 
 function App() {
   const { accessToken, getCurrentUser } = useAuthStore();
@@ -40,28 +42,32 @@ function App() {
           <Route index element={<HomePage />} />
           <Route path="bikes" element={<BikesPage />} />
           <Route path="bikes/:id" element={<BikeDetailPage />} />
-          <Route path="booking/:bikeId" element={<ProtectedRoute><BookingPage /></ProtectedRoute>} />
+          <Route path="login" element={<LoginPage />} />
+          <Route path="register" element={<RegisterPage />} />
 
-          {/* Account Routes */}
+          {/* Protected Routes */}
+          <Route path="booking/:id" element={<ProtectedRoute><BookingPage /></ProtectedRoute>} />
+          <Route path="my-bookings" element={<ProtectedRoute><MyBookingsPage /></ProtectedRoute>} />
+          <Route path="dashboard" element={<ProtectedRoute><CustomerDashboard /></ProtectedRoute>} />
+
+          {/* Account Routes (nested) */}
           <Route path="account" element={<ProtectedRoute />}>
             <Route index element={<CustomerDashboard />} />
             <Route path="bookings" element={<MyBookingsPage />} />
           </Route>
         </Route>
 
-        {/* Auth Routes */}
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
 
         {/* Admin Routes */}
-        <Route path="/admin">
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route path="test" element={<TestAdminPage />} />
           <Route path="login" element={<AdminLoginPage />} />
           <Route element={<AdminRoute />}>
             <Route path="dashboard" element={<AdminDashboard />} />
             <Route path="bikes" element={<BikesManagementPage />} />
             <Route path="bookings" element={<BookingsManagementPage />} />
           </Route>
-          <Route index element={<Navigate to="/admin/dashboard" replace />} />
+          <Route index element={<Navigate to="/admin/login" replace />} />
         </Route>
 
         {/* 404 */}

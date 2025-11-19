@@ -9,6 +9,8 @@ interface BookingState {
   error: string | null;
   createBooking: (data: CreateBookingRequest) => Promise<void>;
   fetchMyBookings: () => Promise<void>;
+  fetchUserBookings: () => Promise<void>;
+  fetchAllBookings: () => Promise<void>;
   fetchBookingById: (id: string) => Promise<void>;
   cancelBooking: (id: string) => Promise<void>;
   clearError: () => void;
@@ -46,6 +48,36 @@ export const useBookingStore = create<BookingState>((set) => ({
     } catch (error: any) {
       set({
         error: error.response?.data?.error || 'Failed to fetch bookings',
+        isLoading: false,
+      });
+    }
+  },
+
+  fetchUserBookings: async () => {
+    set({ isLoading: true, error: null });
+    try {
+      const response = await bookingApi.getMyBookings();
+      if (response.success && response.data) {
+        set({ bookings: response.data, isLoading: false });
+      }
+    } catch (error: any) {
+      set({
+        error: error.response?.data?.error || 'Failed to fetch bookings',
+        isLoading: false,
+      });
+    }
+  },
+
+  fetchAllBookings: async () => {
+    set({ isLoading: true, error: null });
+    try {
+      const response = await bookingApi.getAll();
+      if (response.success && response.data) {
+        set({ bookings: response.data, isLoading: false });
+      }
+    } catch (error: any) {
+      set({
+        error: error.response?.data?.error || 'Failed to fetch all bookings',
         isLoading: false,
       });
     }

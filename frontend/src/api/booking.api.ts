@@ -22,6 +22,17 @@ export const bookingApi = {
     return response.data;
   },
 
+  cancelBooking: async (id: string) => {
+    const response = await api.patch<ApiResponse<Booking>>(`/bookings/${id}/cancel`);
+    return response.data;
+  },
+
+  // Admin cancel booking - can cancel any booking
+  adminCancelBooking: async (id: string) => {
+    const response = await api.patch<ApiResponse<Booking>>(`/bookings/admin/${id}/cancel`);
+    return response.data;
+  },
+
   // Admin endpoints
   getAll: async (params?: { status?: string; startDate?: string; endDate?: string }) => {
     const response = await api.get<ApiResponse<Booking[]>>('/bookings/all', { params });
@@ -29,6 +40,11 @@ export const bookingApi = {
   },
 
   updateStatus: async (id: string, status: string) => {
+    const response = await api.patch<ApiResponse<Booking>>(`/bookings/${id}/status`, { status });
+    return response.data;
+  },
+
+  updateBookingStatus: async (id: string, status: string) => {
     const response = await api.patch<ApiResponse<Booking>>(`/bookings/${id}/status`, { status });
     return response.data;
   },

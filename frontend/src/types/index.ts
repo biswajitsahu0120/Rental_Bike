@@ -23,11 +23,12 @@ export interface Bike {
   registrationDate: string;
   fuelType: string;
   condition: string;
+  hourlyRent: number;
   dailyRent: number;
   weeklyRent: number;
   monthlyRent: number;
   available: boolean;
-  imageUrl?: string;
+  images: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -40,8 +41,10 @@ export interface Booking {
   user?: User;
   startDate: string;
   endDate: string;
+  totalHours?: number;
   totalDays: number;
   totalPrice: number;
+  rentalType: string;
   status: BookingStatus;
   notes?: string;
   createdAt: string;
@@ -84,10 +87,11 @@ export interface CreateBikeRequest {
   registrationDate: string;
   fuelType: string;
   condition: string;
+  hourlyRent: number;
   dailyRent: number;
   weeklyRent: number;
   monthlyRent: number;
-  imageUrl?: string;
+  images?: string[];
 }
 
 export interface DashboardStats {

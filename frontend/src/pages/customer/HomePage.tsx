@@ -53,7 +53,13 @@ const HomePage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {featured.map((bike) => (
               <div key={bike.id} className="bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
-                <img src={bike.imageUrl} alt={bike.name} className="w-full h-56 object-cover" />
+                {bike.images && bike.images.length > 0 && bike.images[0] ? (
+                  <img src={bike.images[0]} alt={bike.name} className="w-full h-56 object-cover" />
+                ) : (
+                  <div className="w-full h-56 bg-gray-200 flex items-center justify-center">
+                    <span className="text-gray-400 text-sm">No image</span>
+                  </div>
+                )}
                 <div className="p-5">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{bike.category}</span>
@@ -66,16 +72,16 @@ const HomePage: React.FC = () => {
 
                   <div className="mt-4 grid grid-cols-3 gap-2 text-center">
                     <div>
+                      <p className="text-xs text-gray-500">Hourly</p>
+                      <p className="font-bold text-orange-600">₹{Number(bike.hourlyRent)}</p>
+                    </div>
+                    <div>
                       <p className="text-xs text-gray-500">Daily</p>
                       <p className="font-bold">₹{Number(bike.dailyRent)}</p>
                     </div>
                     <div>
                       <p className="text-xs text-gray-500">Weekly</p>
                       <p className="font-bold">₹{Number(bike.weeklyRent)}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-500">Monthly</p>
-                      <p className="font-bold">₹{Number(bike.monthlyRent)}</p>
                     </div>
                   </div>
 
