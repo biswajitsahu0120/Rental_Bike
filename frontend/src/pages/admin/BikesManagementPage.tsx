@@ -1,25 +1,32 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuthStore } from '../../store/authStore';
-import { useBikeStore } from '../../store/bikeStore';
-import type { Bike, CreateBikeRequest } from '../../types';
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuthStore } from "../../store/authStore";
+import { useBikeStore } from "../../store/bikeStore";
+import type { Bike, CreateBikeRequest } from "../../types";
 
 export default function BikesManagementPage() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
-  const { bikes, fetchBikes, createBike, updateBike, deleteBike, isLoading } = useBikeStore();
+  const {
+    bikes,
+    fetchBikes,
+    createBike,
+    updateBike,
+    deleteBike,
+    isLoading,
+  } = useBikeStore();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingBike, setEditingBike] = useState<Bike | null>(null);
   const [formData, setFormData] = useState<CreateBikeRequest>({
-    name: '',
-    model: '',
-    category: 'Bike 150cc',
-    engineCC: '',
-    registrationNo: '',
-    registrationDate: '',
-    fuelType: 'Petrol',
-    condition: 'Excellent',
+    name: "",
+    model: "",
+    category: "Bike 150cc",
+    engineCC: "",
+    registrationNo: "",
+    registrationDate: "",
+    fuelType: "Petrol",
+    condition: "Excellent",
     hourlyRent: 0,
     dailyRent: 0,
     weeklyRent: 0,
@@ -27,11 +34,11 @@ export default function BikesManagementPage() {
     images: [],
   });
 
-  const [imageInputs, setImageInputs] = useState<string[]>(['']);
+  const [imageInputs, setImageInputs] = useState<string[]>([""]);
 
   useEffect(() => {
-    if (user?.role !== 'ADMIN') {
-      navigate('/admin/login');
+    if (user?.role !== "ADMIN") {
+      navigate("/admin/login");
       return;
     }
     fetchBikes();
@@ -40,7 +47,8 @@ export default function BikesManagementPage() {
   const handleOpenModal = (bike?: Bike) => {
     if (bike) {
       setEditingBike(bike);
-      const bikeImages = bike.images && bike.images.length > 0 ? bike.images : [''];
+      const bikeImages =
+        bike.images && bike.images.length > 0 ? bike.images : [""];
       setImageInputs(bikeImages);
       setFormData({
         name: bike.name,
@@ -48,7 +56,7 @@ export default function BikesManagementPage() {
         category: bike.category,
         engineCC: bike.engineCC,
         registrationNo: bike.registrationNo,
-        registrationDate: bike.registrationDate.split('T')[0],
+        registrationDate: bike.registrationDate.split("T")[0],
         fuelType: bike.fuelType,
         condition: bike.condition,
         hourlyRent: bike.hourlyRent,
@@ -59,16 +67,16 @@ export default function BikesManagementPage() {
       });
     } else {
       setEditingBike(null);
-      setImageInputs(['']);
+      setImageInputs([""]);
       setFormData({
-        name: '',
-        model: '',
-        category: 'Bike 150cc',
-        engineCC: '',
-        registrationNo: '',
-        registrationDate: '',
-        fuelType: 'Petrol',
-        condition: 'Excellent',
+        name: "",
+        model: "",
+        category: "Bike 150cc",
+        engineCC: "",
+        registrationNo: "",
+        registrationDate: "",
+        fuelType: "Petrol",
+        condition: "Excellent",
         hourlyRent: 0,
         dailyRent: 0,
         weeklyRent: 0,
@@ -90,18 +98,26 @@ export default function BikesManagementPage() {
     try {
       if (editingBike) {
         await updateBike(editingBike.id, formData);
-        alert('Bike updated successfully!');
+        alert("Bike updated successfully!");
       } else {
         await createBike(formData);
-        alert('Bike created successfully!');
+        alert("Bike created successfully!");
       }
       handleCloseModal();
       fetchBikes();
     } catch (error: any) {
-      console.error('Failed to save bike:', error);
-      const msg = error.response?.data?.error || error.message || 'Failed to save bike. Please try again.';
+      console.error("Failed to save bike:", error);
+      const msg =
+        error.response?.data?.error ||
+        error.message ||
+        "Failed to save bike. Please try again.";
       if (error.response?.data?.details) {
-        alert('Validation failed:\n' + error.response.data.details.map((d: any) => `${d.field}: ${d.message}`).join('\n'));
+        alert(
+          "Validation failed:\n" +
+            error.response.data.details
+              .map((d: any) => `${d.field}: ${d.message}`)
+              .join("\n"),
+        );
       } else {
         alert(msg);
       }
@@ -109,26 +125,31 @@ export default function BikesManagementPage() {
   };
 
   const handleDelete = async (bikeId: string) => {
-    if (!confirm('Are you sure you want to delete this bike?')) {
+    if (!confirm("Are you sure you want to delete this bike?")) {
       return;
     }
 
     try {
       await deleteBike(bikeId);
-      alert('Bike deleted successfully!');
+      alert("Bike deleted successfully!");
       fetchBikes();
     } catch (error: any) {
-      console.error('Failed to delete bike:', error);
-      const msg = error.response?.data?.error || error.message || 'Failed to delete bike. Please try again.';
+      console.error("Failed to delete bike:", error);
+      const msg =
+        error.response?.data?.error ||
+        error.message ||
+        "Failed to delete bike. Please try again.";
       alert(msg);
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+  ) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: name.includes('Rent') ? Number(value) : value,
+      [name]: name.includes("Rent") ? Number(value) : value,
     }));
   };
 
@@ -136,24 +157,24 @@ export default function BikesManagementPage() {
     const newImages = [...imageInputs];
     newImages[index] = value;
     setImageInputs(newImages);
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      images: newImages.filter(img => img.trim() !== '')
+      images: newImages.filter((img) => img.trim() !== ""),
     }));
   };
 
   const addImageInput = () => {
     if (imageInputs.length < 3) {
-      setImageInputs([...imageInputs, '']);
+      setImageInputs([...imageInputs, ""]);
     }
   };
 
   const removeImageInput = (index: number) => {
     const newImages = imageInputs.filter((_, i) => i !== index);
-    setImageInputs(newImages.length > 0 ? newImages : ['']);
-    setFormData(prev => ({
+    setImageInputs(newImages.length > 0 ? newImages : [""]);
+    setFormData((prev) => ({
       ...prev,
-      images: newImages.filter(img => img.trim() !== '')
+      images: newImages.filter((img) => img.trim() !== ""),
     }));
   };
 
@@ -166,127 +187,181 @@ export default function BikesManagementPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white shadow">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-6">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900">Bike Management</h1>
-              <p className="mt-1 text-sm text-gray-600">
-                Manage your bike inventory
-              </p>
-            </div>
-            <div className="flex space-x-3">
-              <button
-                onClick={() => navigate('/admin/dashboard')}
-                className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
-              >
-                ← Back to Dashboard
-              </button>
-              <button
-                onClick={() => handleOpenModal()}
-                className="px-4 py-2 border border-transparent rounded-md text-sm font-medium text-white bg-orange-600 hover:bg-orange-700"
-              >
-                + Add New Bike
-              </button>
-            </div>
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-gray-100 to-gray-200">
+      {/* HEADER */}
+      <header className="bg-white shadow-md border-b border-gray-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-extrabold text-gray-900">
+              Bike Management
+            </h1>
+            <p className="text-gray-600 mt-1">
+              Manage your bike inventory and pricing.
+            </p>
           </div>
-        </div>
-      </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {bikes.length === 0 ? (
-          <div className="bg-white shadow rounded-lg p-8 text-center">
-            <p className="text-gray-500">No bikes in inventory</p>
+          <div className="flex gap-3">
+            <button
+              onClick={() => navigate("/admin/dashboard")}
+              className="px-4 py-2 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition"
+            >
+              ← Back to Dashboard
+            </button>
             <button
               onClick={() => handleOpenModal()}
-              className="mt-4 px-4 py-2 border border-transparent rounded-md text-sm font-medium text-white bg-orange-600 hover:bg-orange-700"
+              className="px-4 py-2 rounded-lg bg-orange-600 text-white text-sm font-semibold shadow hover:bg-orange-700 transition"
             >
-              Add First Bike
+              + Add New Bike
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* MAIN CONTENT */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Summary / Info Bar */}
+        <div className="flex flex-wrap items-center justify-between mb-6 gap-4">
+          <div>
+            <h2 className="text-lg font-semibold text-gray-800">
+              Inventory Overview
+            </h2>
+            <p className="text-sm text-gray-500">
+              Total bikes:{" "}
+              <span className="font-semibold text-gray-800">
+                {bikes.length}
+              </span>
+            </p>
+          </div>
+          {bikes.length > 0 && (
+            <div className="flex gap-3 text-sm">
+              <span className="px-3 py-1 rounded-full bg-green-50 text-green-700 border border-green-100">
+                Available:{" "}
+                {
+                  bikes.filter((b) => b.available).length
+                }
+              </span>
+              <span className="px-3 py-1 rounded-full bg-red-50 text-red-700 border border-red-100">
+                Rented:{" "}
+                {
+                  bikes.filter((b) => !b.available).length
+                }
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* CONTENT */}
+        {bikes.length === 0 ? (
+          <div className="bg-white shadow-xl rounded-2xl p-10 text-center">
+            <p className="text-gray-600 text-lg">
+              No bikes in inventory yet.
+            </p>
+            <button
+              onClick={() => handleOpenModal()}
+              className="mt-5 inline-flex items-center px-5 py-3 bg-orange-600 text-white rounded-lg text-sm font-semibold hover:bg-orange-700 shadow"
+            >
+              + Add First Bike
             </button>
           </div>
         ) : (
-          <div className="bg-white shadow rounded-lg overflow-hidden">
+          <div className="bg-white shadow-xl rounded-2xl overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
+              <table className="min-w-full border-separate border-spacing-y-1">
                 <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Bike
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Category
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Registration
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Rental Rates
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Status
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Actions
-                    </th>
+                  <tr className="text-xs font-semibold text-gray-500 uppercase">
+                    <th className="px-6 py-3 text-left">Bike</th>
+                    <th className="px-6 py-3 text-left">Category</th>
+                    <th className="px-6 py-3 text-left">Registration</th>
+                    <th className="px-6 py-3 text-left">Rental Rates</th>
+                    <th className="px-6 py-3 text-left">Status</th>
+                    <th className="px-6 py-3 text-left">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
+                <tbody>
                   {bikes.map((bike) => (
-                    <tr key={bike.id} className="hover:bg-gray-50">
+                    <tr
+                      key={bike.id}
+                      className="bg-white hover:bg-gray-50 shadow-sm"
+                    >
+                      {/* Bike + Image */}
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
-                          {bike.images && bike.images.length > 0 && bike.images[0] ? (
+                          {bike.images && bike.images[0] ? (
                             <img
                               src={bike.images[0]}
                               alt={bike.name}
-                              className="h-10 w-10 rounded-full object-cover mr-3"
+                              className="h-12 w-12 rounded-lg object-cover mr-3 border border-gray-200"
                             />
                           ) : (
-                            <div className="h-10 w-10 rounded-full bg-gray-200 mr-3 flex items-center justify-center">
-                              <span className="text-gray-500 text-xs">No Img</span>
+                            <div className="h-12 w-12 rounded-lg bg-gray-200 mr-3 flex items-center justify-center text-xs text-gray-500">
+                              No Img
                             </div>
                           )}
                           <div>
-                            <div className="text-sm font-medium text-gray-900">{bike.name}</div>
-                            <div className="text-sm text-gray-500">{bike.model}</div>
+                            <div className="text-sm font-semibold text-gray-900">
+                              {bike.name}
+                            </div>
+                            <div className="text-xs text-gray-500">
+                              {bike.model}
+                            </div>
                           </div>
                         </div>
                       </td>
+
+                      {/* Category */}
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">{bike.category}</div>
-                        <div className="text-sm text-gray-500">{bike.engineCC}</div>
+                        <div className="text-sm text-gray-900">
+                          {bike.category}
+                        </div>
+                        <div className="text-xs text-gray-500">
+                          {bike.engineCC}
+                        </div>
                       </td>
+
+                      {/* Registration */}
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">{bike.registrationNo}</div>
-                        <div className="text-sm text-gray-500">{bike.fuelType}</div>
+                        <div className="text-sm text-gray-900">
+                          {bike.registrationNo}
+                        </div>
+                        <div className="text-xs text-gray-500">
+                          {bike.fuelType}
+                        </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">₹{bike.hourlyRent}/hr</div>
-                        <div className="text-sm text-gray-500">₹{bike.dailyRent}/day</div>
+
+                      {/* Rental Rates */}
+                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                        <div className="text-gray-900">
+                          ₹{bike.hourlyRent}/hr
+                        </div>
+                        <div className="text-gray-500 text-xs">
+                          ₹{bike.dailyRent}/day · ₹{bike.weeklyRent}/week
+                        </div>
                       </td>
+
+                      {/* Status */}
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span
-                          className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                          className={`px-3 py-1 text-xs font-semibold rounded-full ${
                             bike.available
-                              ? 'bg-green-100 text-green-800'
-                              : 'bg-red-100 text-red-800'
+                              ? "bg-green-100 text-green-800"
+                              : "bg-red-100 text-red-800"
                           }`}
                         >
-                          {bike.available ? 'Available' : 'Rented'}
+                          {bike.available ? "Available" : "Rented"}
                         </span>
                       </td>
+
+                      {/* Actions */}
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         <button
                           onClick={() => handleOpenModal(bike)}
-                          className="text-orange-600 hover:text-orange-900 mr-4"
+                          className="text-orange-600 hover:text-orange-800 mr-4"
                         >
                           Edit
                         </button>
                         <button
                           onClick={() => handleDelete(bike.id)}
-                          className="text-red-600 hover:text-red-900"
+                          className="text-red-600 hover:text-red-800"
                         >
                           Delete
                         </button>
@@ -298,53 +373,79 @@ export default function BikesManagementPage() {
             </div>
           </div>
         )}
-      </div>
+      </main>
 
-      {/* Modal */}
+      {/* MODAL */}
       {isModalOpen && (
-        <div className="fixed z-10 inset-0 overflow-y-auto">
-          <div className="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            <div className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" onClick={handleCloseModal}></div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-4 sm:px-0">
+          {/* Backdrop */}
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={handleCloseModal}
+          ></div>
 
-            <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
-              <form onSubmit={handleSubmit}>
-                <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-                  <h3 className="text-lg leading-6 font-medium text-gray-900 mb-4">
-                    {editingBike ? 'Edit Bike' : 'Add New Bike'}
-                  </h3>
+          {/* Modal Card */}
+          <div className="relative bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+            {/* Modal Header */}
+            <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+              <h3 className="text-lg font-semibold text-gray-900">
+                {editingBike ? "Edit Bike" : "Add New Bike"}
+              </h3>
+              <button
+                onClick={handleCloseModal}
+                type="button"
+                className="text-gray-400 hover:text-gray-600 text-xl leading-none"
+              >
+                ×
+              </button>
+            </div>
 
+            {/* Modal Body */}
+            <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
+              <div className="px-6 py-5 space-y-6">
+                {/* Section: Basic Details */}
+                <div>
+                  <h4 className="text-sm font-semibold text-gray-700 mb-3">
+                    Basic Details
+                  </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700">Name</label>
+                      <label className="block text-xs font-medium text-gray-600">
+                        Name
+                      </label>
                       <input
                         type="text"
                         name="name"
                         required
                         value={formData.name}
                         onChange={handleChange}
-                        className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                        className="mt-1 block w-full border border-gray-300 rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700">Model</label>
+                      <label className="block text-xs font-medium text-gray-600">
+                        Model
+                      </label>
                       <input
                         type="text"
                         name="model"
                         required
                         value={formData.model}
                         onChange={handleChange}
-                        className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                        className="mt-1 block w-full border border-gray-300 rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700">Category</label>
+                      <label className="block text-xs font-medium text-gray-600">
+                        Category
+                      </label>
                       <select
                         name="category"
                         value={formData.category}
                         onChange={handleChange}
-                        className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                        className="mt-1 block w-full border border-gray-300 rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                       >
                         <option value="Bike 200cc">Bike 200cc</option>
                         <option value="Bike 150cc">Bike 150cc</option>
@@ -355,48 +456,64 @@ export default function BikesManagementPage() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700">Engine CC</label>
+                      <label className="block text-xs font-medium text-gray-600">
+                        Engine CC
+                      </label>
                       <input
                         type="text"
                         name="engineCC"
                         required
                         value={formData.engineCC}
                         onChange={handleChange}
-                        className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                        className="mt-1 block w-full border border-gray-300 rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                       />
                     </div>
+                  </div>
+                </div>
 
+                {/* Section: Registration & Specs */}
+                <div>
+                  <h4 className="text-sm font-semibold text-gray-700 mb-3">
+                    Registration & Specs
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700">Registration No</label>
+                      <label className="block text-xs font-medium text-gray-600">
+                        Registration No
+                      </label>
                       <input
                         type="text"
                         name="registrationNo"
                         required
                         value={formData.registrationNo}
                         onChange={handleChange}
-                        className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                        className="mt-1 block w-full border border-gray-300 rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700">Registration Date</label>
+                      <label className="block text-xs font-medium text-gray-600">
+                        Registration Date
+                      </label>
                       <input
                         type="date"
                         name="registrationDate"
                         required
                         value={formData.registrationDate}
                         onChange={handleChange}
-                        className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                        className="mt-1 block w-full border border-gray-300 rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700">Fuel Type</label>
+                      <label className="block text-xs font-medium text-gray-600">
+                        Fuel Type
+                      </label>
                       <select
                         name="fuelType"
                         value={formData.fuelType}
                         onChange={handleChange}
-                        className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                        className="mt-1 block w-full border border-gray-300 rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                       >
                         <option value="Petrol">Petrol</option>
                         <option value="Electric">Electric</option>
@@ -405,21 +522,33 @@ export default function BikesManagementPage() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700">Condition</label>
+                      <label className="block text-xs font-medium text-gray-600">
+                        Condition
+                      </label>
                       <select
                         name="condition"
                         value={formData.condition}
                         onChange={handleChange}
-                        className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                        className="mt-1 block w-full border border-gray-300 rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                       >
                         <option value="Excellent">Excellent</option>
                         <option value="Good">Good</option>
                         <option value="Fair">Fair</option>
                       </select>
                     </div>
+                  </div>
+                </div>
 
+                {/* Section: Pricing */}
+                <div>
+                  <h4 className="text-sm font-semibold text-gray-700 mb-3">
+                    Rental Pricing (₹)
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700">Hourly Rent (₹)</label>
+                      <label className="block text-xs font-medium text-gray-600">
+                        Hourly Rent
+                      </label>
                       <input
                         type="number"
                         name="hourlyRent"
@@ -427,12 +556,14 @@ export default function BikesManagementPage() {
                         min="0"
                         value={formData.hourlyRent}
                         onChange={handleChange}
-                        className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                        className="mt-1 block w-full border border-gray-300 rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700">Daily Rent (₹)</label>
+                      <label className="block text-xs font-medium text-gray-600">
+                        Daily Rent
+                      </label>
                       <input
                         type="number"
                         name="dailyRent"
@@ -440,12 +571,14 @@ export default function BikesManagementPage() {
                         min="0"
                         value={formData.dailyRent}
                         onChange={handleChange}
-                        className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                        className="mt-1 block w-full border border-gray-300 rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700">Weekly Rent (₹)</label>
+                      <label className="block text-xs font-medium text-gray-600">
+                        Weekly Rent
+                      </label>
                       <input
                         type="number"
                         name="weeklyRent"
@@ -453,12 +586,14 @@ export default function BikesManagementPage() {
                         min="0"
                         value={formData.weeklyRent}
                         onChange={handleChange}
-                        className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                        className="mt-1 block w-full border border-gray-300 rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700">Monthly Rent (₹)</label>
+                      <label className="block text-xs font-medium text-gray-600">
+                        Monthly Rent
+                      </label>
                       <input
                         type="number"
                         name="monthlyRent"
@@ -466,68 +601,78 @@ export default function BikesManagementPage() {
                         min="0"
                         value={formData.monthlyRent}
                         onChange={handleChange}
-                        className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                        className="mt-1 block w-full border border-gray-300 rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                       />
-                    </div>
-
-                    <div className="md:col-span-2">
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Images (1-3 URLs)
-                      </label>
-                      {imageInputs.map((image, index) => (
-                        <div key={index} className="flex space-x-2 mb-2">
-                          <input
-                            type="url"
-                            value={image}
-                            onChange={(e) => handleImageChange(index, e.target.value)}
-                            placeholder={`Image URL ${index + 1}`}
-                            className="flex-1 border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
-                          />
-                          {index === imageInputs.length - 1 && imageInputs.length < 3 && (
-                            <button
-                              type="button"
-                              onClick={addImageInput}
-                              className="px-3 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 text-sm font-medium"
-                            >
-                              + Add
-                            </button>
-                          )}
-                          {imageInputs.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => removeImageInput(index)}
-                              className="px-3 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 text-sm font-medium"
-                            >
-                              × Remove
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                      <p className="mt-1 text-xs text-gray-500">
-                        Add 1-3 image URLs for this bike
-                      </p>
                     </div>
                   </div>
                 </div>
 
-                <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-                  <button
-                    type="submit"
-                    disabled={isLoading}
-                    className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-orange-600 text-base font-medium text-white hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50"
-                  >
-                    {isLoading ? 'Saving...' : editingBike ? 'Update' : 'Create'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCloseModal}
-                    className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
-                  >
-                    Cancel
-                  </button>
+                {/* Section: Images */}
+                <div>
+                  <h4 className="text-sm font-semibold text-gray-700 mb-3">
+                    Images (1–3 URLs)
+                  </h4>
+                  {imageInputs.map((image, index) => (
+                    <div key={index} className="flex items-center gap-2 mb-2">
+                      <input
+                        type="url"
+                        value={image}
+                        onChange={(e) =>
+                          handleImageChange(index, e.target.value)
+                        }
+                        placeholder={`Image URL ${index + 1}`}
+                        className="flex-1 border border-gray-300 rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                      />
+                      {index === imageInputs.length - 1 &&
+                        imageInputs.length < 3 && (
+                          <button
+                            type="button"
+                            onClick={addImageInput}
+                            className="px-3 py-2 bg-green-600 text-white rounded-lg text-xs font-semibold hover:bg-green-700"
+                          >
+                            + Add
+                          </button>
+                        )}
+                      {imageInputs.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removeImageInput(index)}
+                          className="px-3 py-2 bg-red-600 text-white rounded-lg text-xs font-semibold hover:bg-red-700"
+                        >
+                          × Remove
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  <p className="mt-1 text-xs text-gray-500">
+                    Use direct image URLs (JPG/PNG). First image is used as the
+                    thumbnail.
+                  </p>
                 </div>
-              </form>
-            </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={handleCloseModal}
+                  className="px-4 py-2 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="px-5 py-2 rounded-lg bg-orange-600 text-white text-sm font-semibold hover:bg-orange-700 disabled:opacity-50"
+                >
+                  {isLoading
+                    ? "Saving..."
+                    : editingBike
+                    ? "Update Bike"
+                    : "Create Bike"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

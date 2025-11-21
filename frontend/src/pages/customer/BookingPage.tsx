@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { useBikeStore } from '../../store/bikeStore';
-import { useBookingStore } from '../../store/bookingStore';
-import { useAuthStore } from '../../store/authStore';
-import { calculateBookingPrice, BookingMode } from '../../utils/bookingPrice';
+import { useState, useEffect } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useBikeStore } from "../../store/bikeStore";
+import { useBookingStore } from "../../store/bookingStore";
+import { useAuthStore } from "../../store/authStore";
+import type { BookingMode } from "../../utils/bookingPrice";
+import { calculateBookingPrice } from "../../utils/bookingPrice";
 
 export default function BookingPage() {
   const { id } = useParams<{ id: string }>();
@@ -13,441 +14,719 @@ export default function BookingPage() {
   const { createBooking, isLoading } = useBookingStore();
 
   const [bike, setBike] = useState<any>(null);
-  const [formData, setFormData] = useState({
-    rentalType: 'auto', // auto, hourly, daily, weekly, monthly
-    startDate: '',
-    startTime: '09:00',
-    endDate: '',
-    endTime: '09:00',
-    notes: '',
-  });
 
-  const [validationErrors, setValidationErrors] = useState<{ [key: string]: string }>({});
-  const [calculatedPrice, setCalculatedPrice] = useState<{
-    days: number;
-    hours?: number;
-    total: number;
-    rentType: string;
-    duration: string;
-  } | null>(null);
+  const [rentalMode, setRentalMode] = useState<BookingMode>("daily");
+  const [startDate, setStartDate] = useState("");
+  const [startTime, setStartTime] = useState("09:00");
+  const [endDate, setEndDate] = useState("");
+  const [endTime, setEndTime] = useState("09:00");
+  const [numberOfWeeks, setNumberOfWeeks] = useState<number>(1);
+  const [numberOfMonths, setNumberOfMonths] = useState<number>(1);
+  const [notes, setNotes] = useState("");
+  const [calculatedPrice, setCalculatedPrice] = useState<any>(null);
+  const [validationErrors, setValidationErrors] = useState<{
+    [key: string]: string;
+  }>({});
 
+  // ---------- Helpers ----------
+  const getTodayDate = () => {
+    const today = new Date();
+    return today.toISOString().split("T")[0];
+  };
+
+  const primaryImage =
+    bike?.images?.[0] || bike?.imageUrl || "https://via.placeholder.com/600x400?text=Bike";
+
+  // ---------- Effects ----------
   useEffect(() => {
-    if (id) {
-      const foundBike = bikes.find(b => b.id === id);
-      if (foundBike) {
-        setBike(foundBike);
-      } else {
-        fetchBikeById(id).then(setBike);
-      }
+    if (!id) return;
+    const found = bikes.find((b) => b.id === id);
+    if (found) {
+      setBike(found);
+    } else {
+      fetchBikeById(id).then(setBike);
     }
-  }, [id, bikes]);
+  }, [id, bikes, fetchBikeById]);
 
   useEffect(() => {
-    if (formData.startDate && formData.endDate && bike) {
+    if (bike) {
       calculatePrice();
     }
-  }, [formData.startDate, formData.startTime, formData.endDate, formData.endTime, formData.rentalType, bike]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    bike,
+    rentalMode,
+    startDate,
+    startTime,
+    endDate,
+    endTime,
+    numberOfWeeks,
+    numberOfMonths,
+  ]);
 
+  // ---------- Price Calculation ----------
   const calculatePrice = () => {
     if (!bike) return;
-    let mode: BookingMode = formData.rentalType as BookingMode;
-    let startDate = formData.startDate;
-    let endDate = formData.endDate;
-    let startTime = formData.startTime;
-    let endTime = formData.endTime;
-
-    // Weekly/Monthly rules: auto-calculate end date
-    if (mode === 'weekly' && startDate) {
-      const start = new Date(startDate);
-      const end = new Date(start.getTime() + 7 * 24 * 60 * 60 * 1000);
-      endDate = end.toISOString().slice(0, 10);
-      startTime = '09:00';
-      endTime = '09:00';
-    }
-    if (mode === 'monthly' && startDate) {
-      const start = new Date(startDate);
-      const end = new Date(start.getTime() + 30 * 24 * 60 * 60 * 1000);
-      endDate = end.toISOString().slice(0, 10);
-      startTime = '09:00';
-      endTime = '09:00';
-    }
 
     const result = calculateBookingPrice({
-      mode,
+      mode: rentalMode,
       startDate,
-      startTime,
-      endDate,
-      endTime,
+      startTime: rentalMode === "hourly" || rentalMode === "daily" ? startTime : undefined,
+      endDate:
+        rentalMode === "hourly" || rentalMode === "daily" ? endDate : undefined,
+      endTime: rentalMode === "hourly" ? endTime : undefined,
+      numberOfWeeks: rentalMode === "weekly" ? numberOfWeeks : undefined,
+      numberOfMonths: rentalMode === "monthly" ? numberOfMonths : undefined,
       hourlyPrice: Number(bike.hourlyRent),
       dailyPrice: Number(bike.dailyRent),
       weeklyPrice: Number(bike.weeklyRent),
       monthlyPrice: Number(bike.monthlyRent),
     });
 
-    setCalculatedPrice({
-      total: result.finalAmount,
-      days: result.totalDays || 0,
-      hours: result.totalHours || 0,
-      rentType: mode.charAt(0).toUpperCase() + mode.slice(1),
-      duration: mode === 'hourly' ? `${result.totalHours || 0} hour${(result.totalHours || 0) > 1 ? 's' : ''}`
-        : mode === 'daily' ? `${result.totalDays || 0} day${(result.totalDays || 0) > 1 ? 's' : ''}`
-        : mode === 'weekly' ? '7 days'
-        : mode === 'monthly' ? '30 days'
-        : '',
-    });
+    if (result.error) {
+      setCalculatedPrice(null);
+      setValidationErrors({ price: result.error });
+    } else {
+      setCalculatedPrice(result);
+      setValidationErrors({});
+    }
   };
 
-  const validateForm = () => {
+  // ---------- Validation ----------
+  const validateForm = (): boolean => {
     const errors: { [key: string]: string } = {};
 
-    if (!formData.startDate) {
-      errors.startDate = 'Start date is required';
+    if (!startDate) {
+      errors.startDate = "Start date is required";
     }
 
-    if (!formData.endDate) {
-      errors.endDate = 'End date is required';
-    }
-
-    if (formData.startDate && formData.endDate) {
-      const startDateTime = new Date(`${formData.startDate}T${formData.startTime}:00`);
-      const endDateTime = new Date(`${formData.endDate}T${formData.endTime}:00`);
-      const now = new Date();
-
-      if (startDateTime < now) {
-        errors.startDate = 'Start date/time cannot be in the past';
-      }
-
-      if (endDateTime <= startDateTime) {
-        errors.endDate = 'End date/time must be after start date/time';
-      }
+    if (rentalMode === "hourly") {
+      if (!startTime) errors.startTime = "Start time is required";
+      if (!endDate) errors.endDate = "End date is required";
+      if (!endTime) errors.endTime = "End time is required";
+    } else if (rentalMode === "daily") {
+      if (!startTime) errors.startTime = "Pick-up time is required";
+      if (!endDate) errors.endDate = "End date is required";
     }
 
     setValidationErrors(errors);
     return Object.keys(errors).length === 0;
   };
 
+  // ---------- Submit ----------
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!validateForm()) {
+    if (!validateForm() || !calculatedPrice || calculatedPrice.error) {
       return;
     }
 
     if (!user) {
-      alert('Please login to create a booking');
-      navigate('/login', { state: { from: `/booking/${id}` } });
+      alert("Please login to create a booking");
+      navigate("/login", { state: { from: `/booking/${id}` } });
       return;
     }
 
-    // Check if access token exists
-    const accessToken = localStorage.getItem('accessToken');
+    const accessToken = localStorage.getItem("accessToken");
     if (!accessToken) {
-      alert('Session expired. Please login again.');
-      navigate('/login', { state: { from: `/booking/${id}` } });
+      alert("Session expired. Please login again.");
+      navigate("/login", { state: { from: `/booking/${id}` } });
       return;
     }
 
     try {
       const bookingData = {
         bikeId: id!,
-        startDate: `${formData.startDate}T${formData.startTime}:00.000Z`,
-        endDate: `${formData.endDate}T${formData.endTime}:00.000Z`,
-        notes: formData.notes.trim() || undefined,
+        mode: rentalMode,
+        startDate: `${startDate}T${startTime || "09:00"}:00.000Z`,
+        endDate: `${calculatedPrice.endDate}T${
+          rentalMode === "hourly" ? endTime : "23:59"
+        }:00.000Z`,
+        weeks: rentalMode === "weekly" ? numberOfWeeks : undefined,
+        months: rentalMode === "monthly" ? numberOfMonths : undefined,
+        totalAmount: calculatedPrice.finalAmount,
+        notes: notes.trim() || undefined,
       };
 
-      console.log('Creating booking with data:', bookingData);
-      console.log('User:', user);
-      console.log('Access Token:', localStorage.getItem('accessToken'));
-
+      console.log("Creating booking:", bookingData);
       await createBooking(bookingData);
-      alert('Booking created successfully!');
-      navigate('/my-bookings');
+      alert("Booking created successfully!");
+      navigate("/account/bookings");
     } catch (err: any) {
-      console.error('Booking failed:', err);
-      console.error('Error response:', err.response);
-
-      let errorMessage = 'Failed to create booking. Please try again.';
-
-      if (err.response?.data) {
-        const errorData = err.response.data;
-
-        // If there are validation details, show them
-        if (errorData.details && Array.isArray(errorData.details)) {
-          const validationErrors = errorData.details
-            .map((d: any) => `${d.field}: ${d.message}`)
-            .join('\n');
-          errorMessage = `Validation failed:\n${validationErrors}`;
-        } else if (errorData.error) {
-          errorMessage = errorData.error;
-        }
-      } else if (err.message) {
-        errorMessage = err.message;
-      }
-
-      alert(errorMessage);
+      console.error("Booking failed:", err?.response?.data || err);
+      alert(
+        err?.response?.data?.error ||
+          err.message ||
+          "Failed to create booking"
+      );
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-    // Clear validation error for this field
-    if (validationErrors[name]) {
-      setValidationErrors(prev => ({ ...prev, [name]: '' }));
-    }
-  };
-
-  const getTodayDate = () => {
-    const today = new Date();
-    return today.toISOString().split('T')[0];
-  };
-
+  // ---------- Loading ----------
   if (!bike) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-600"></div>
+      <div className="min-h-screen flex items-center justify-center bg-slate-900/90">
+        <div className="flex flex-col items-center gap-4">
+          <div className="h-12 w-12 rounded-full border-4 border-orange-500 border-t-transparent animate-spin" />
+          <p className="text-slate-100 text-sm tracking-wide">
+            Loading bike details…
+          </p>
+        </div>
       </div>
     );
   }
 
+  // ---------- UI ----------
   return (
-    <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto">
-        <div className="bg-white shadow overflow-hidden sm:rounded-lg">
-          <div className="px-4 py-5 sm:px-6">
-            <h3 className="text-2xl leading-6 font-bold text-gray-900">
-              Book Your Bike
-            </h3>
-            <p className="mt-1 max-w-2xl text-sm text-gray-500">
-              Complete the form below to reserve your bike
+    <div className="min-h-screen bg-slate-950 bg-[radial-gradient(circle_at_top,_#1f2937,_#020617)] py-10 px-4 sm:px-6 lg:px-10">
+      <div className="max-w-6xl mx-auto">
+        {/* Header Card */}
+        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+              Book Your Ride
+            </h1>
+            <p className="mt-2 text-sm text-slate-300">
+              Choose your rental plan, set your dates and time, and confirm your
+              booking in seconds.
             </p>
           </div>
 
-          <div className="border-t border-gray-200">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 p-6">
-              {/* Bike Details */}
-              <div>
-                <h4 className="text-lg font-medium text-gray-900 mb-4">Bike Details</h4>
-                <div className="bg-gray-50 rounded-lg p-4">
-                  {bike.imageUrl && (
-                    <img
-                      src={bike.imageUrl}
-                      alt={bike.name}
-                      className="w-full h-48 object-cover rounded-lg mb-4"
-                    />
-                  )}
-                  <h5 className="font-semibold text-lg">{bike.name}</h5>
-                  <p className="text-gray-600">{bike.model}</p>
+          <div className="flex items-center gap-3">
+            <div className="px-3 py-2 rounded-xl bg-slate-800/70 border border-slate-700 text-xs text-slate-200">
+              <div className="font-semibold text-slate-100">
+                {bike.name || "Bike"}
+              </div>
+              <div className="text-[11px] text-slate-400">{bike.model}</div>
+            </div>
+          </div>
+        </div>
 
-                  <div className="mt-4 space-y-2">
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Category:</span>
-                      <span className="font-medium">{bike.category}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Engine:</span>
-                      <span className="font-medium">{bike.engineCC}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Fuel Type:</span>
-                      <span className="font-medium">{bike.fuelType}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Condition:</span>
-                      <span className="font-medium">{bike.condition}</span>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 pt-4 border-t border-gray-200">
-                    <h6 className="font-medium mb-2">Rental Rates</h6>
-                    <div className="space-y-1 text-sm">
-                      <div className="flex justify-between">
-                        <span>Daily:</span>
-                        <span className="font-medium">₹{bike.dailyRent}/day</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Weekly:</span>
-                        <span className="font-medium">₹{bike.weeklyRent}/week</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Monthly:</span>
-                        <span className="font-medium">₹{bike.monthlyRent}/month</span>
-                      </div>
-                    </div>
-                  </div>
+        {/* Main Layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-7">
+          {/* LEFT: Bike card */}
+          <div className="lg:col-span-1">
+            <div className="bg-slate-900/90 border border-slate-800 rounded-2xl shadow-2xl shadow-black/40 overflow-hidden">
+              <div className="relative">
+                <img
+                  src={primaryImage}
+                  alt={bike.name}
+                  className="w-full h-52 object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
+                <div className="absolute bottom-3 left-4">
+                  <p className="text-xs uppercase tracking-[0.2em] text-slate-200/80">
+                    Bike Selected
+                  </p>
+                  <h2 className="text-xl font-semibold text-white">
+                    {bike.name}
+                  </h2>
+                  <p className="text-xs text-slate-300">{bike.model}</p>
                 </div>
               </div>
 
-              {/* Booking Form */}
-              <div>
-                <h4 className="text-lg font-medium text-gray-900 mb-4">Rental Period</h4>
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  {/* Rental Type Selection */}
-                  <div>
-                    <label htmlFor="rentalType" className="block text-sm font-medium text-gray-700">
-                      Rental Type
-                    </label>
-                    <select
-                      id="rentalType"
-                      name="rentalType"
-                      value={formData.rentalType}
-                      onChange={handleChange}
-                      className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
-                    >
-                      <option value="auto">Auto (Best Rate)</option>
-                      <option value="hourly">Hourly - ₹{bike.hourlyRent}/hour</option>
-                      <option value="daily">Daily - ₹{bike.dailyRent}/day</option>
-                      <option value="weekly">Weekly - ₹{bike.weeklyRent}/week</option>
-                      <option value="monthly">Monthly - ₹{bike.monthlyRent}/month</option>
-                    </select>
-                    <p className="mt-1 text-xs text-gray-500">
-                      {formData.rentalType === 'auto'
-                        ? 'System will automatically choose the best rate for your duration'
-                        : 'Manual rate selection'}
+              <div className="px-5 py-4 space-y-4">
+                <div className="flex items-center justify-between text-xs text-slate-400">
+                  <span>Category</span>
+                  <span className="px-2 py-1 rounded-full bg-slate-800 text-slate-100">
+                    {bike.category}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="bg-slate-800/70 rounded-xl px-3 py-3">
+                    <p className="text-slate-400">Engine</p>
+                    <p className="font-semibold text-slate-100">
+                      {bike.engineCC}
                     </p>
                   </div>
-
-                  {/* Start Date and Time */}
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label htmlFor="startDate" className="block text-sm font-medium text-gray-700">
-                        Start Date
-                      </label>
-                      <input
-                        type="date"
-                        id="startDate"
-                        name="startDate"
-                        min={getTodayDate()}
-                        value={formData.startDate}
-                        onChange={handleChange}
-                        className={`mt-1 block w-full px-3 py-2 border ${
-                          validationErrors.startDate ? 'border-red-300' : 'border-gray-300'
-                        } rounded-md shadow-sm focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm`}
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="startTime" className="block text-sm font-medium text-gray-700">
-                        Start Time
-                      </label>
-                      <input
-                        type="time"
-                        id="startTime"
-                        name="startTime"
-                        value={formData.startTime}
-                        onChange={handleChange}
-                        className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
-                      />
-                    </div>
+                  <div className="bg-slate-800/70 rounded-xl px-3 py-3">
+                    <p className="text-slate-400">Fuel</p>
+                    <p className="font-semibold text-slate-100">
+                      {bike.fuelType}
+                    </p>
                   </div>
-                  {validationErrors.startDate && (
-                    <p className="mt-2 text-sm text-red-600">{validationErrors.startDate}</p>
-                  )}
+                </div>
 
-                  {/* End Date and Time */}
-                  <div className="grid grid-cols-2 gap-4">
+                {/* Price row */}
+                <div className="mt-2 grid grid-cols-2 gap-3 text-xs">
+                  <div className="space-y-1">
+                    <p className="text-slate-400 text-[11px] uppercase tracking-wide">
+                      Hourly
+                    </p>
+                    <p className="text-slate-50 font-semibold text-sm">
+                      ₹{Number(bike.hourlyRent).toLocaleString("en-IN")}
+                      <span className="text-[11px] text-slate-400"> /hr</span>
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Perfect for short rides
+                    </p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-slate-400 text-[11px] uppercase tracking-wide">
+                      Daily
+                    </p>
+                    <p className="text-slate-50 font-semibold text-sm">
+                      ₹{Number(bike.dailyRent).toLocaleString("en-IN")}
+                      <span className="text-[11px] text-slate-400"> /day</span>
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Ideal for day trips
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="space-y-1">
+                    <p className="text-slate-400 text-[11px] uppercase tracking-wide">
+                      Weekly
+                    </p>
+                    <p className="text-slate-50 font-semibold text-sm">
+                      ₹{Number(bike.weeklyRent).toLocaleString("en-IN")}
+                      <span className="text-[11px] text-slate-400"> /week</span>
+                    </p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-slate-400 text-[11px] uppercase tracking-wide">
+                      Monthly
+                    </p>
+                    <p className="text-slate-50 font-semibold text-sm">
+                      ₹{Number(bike.monthlyRent).toLocaleString("en-IN")}
+                      <span className="text-[11px] text-slate-400">
+                        {" "}
+                        /month
+                      </span>
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => navigate(-1)}
+                  className="mt-3 w-full text-xs font-semibold text-slate-300 border border-slate-700 hover:border-slate-500 hover:bg-slate-800 rounded-xl py-2 transition-colors"
+                >
+                  ← Back to Bike
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT: Form */}
+          <div className="lg:col-span-2">
+            <form
+              onSubmit={handleSubmit}
+              className="bg-slate-900/95 border border-slate-800 rounded-2xl shadow-2xl shadow-black/40 px-5 sm:px-7 py-6 space-y-6"
+            >
+              {/* Step indicator */}
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2 text-xs text-slate-400">
+                  <span className="h-6 w-6 flex items-center justify-center rounded-full bg-orange-500 text-white text-[11px] font-semibold">
+                    1
+                  </span>
+                  <span>Select Plan & Dates</span>
+                </div>
+                <div className="flex items-center gap-2 text-xs text-slate-400">
+                  <span className="h-6 w-6 flex items-center justify-center rounded-full bg-slate-700 text-slate-200 text-[11px] font-semibold">
+                    2
+                  </span>
+                  <span>Review & Confirm</span>
+                </div>
+              </div>
+
+              {/* Mode Selector */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-100 mb-3">
+                  Choose Your Rental Plan
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {[
+                    {
+                      value: "hourly" as BookingMode,
+                      label: "Hourly",
+                      icon: "⏱️",
+                      desc: "Pay by the hour",
+                    },
+                    {
+                      value: "daily" as BookingMode,
+                      label: "Daily",
+                      icon: "📅",
+                      desc: "Full-day ride",
+                    },
+                    {
+                      value: "weekly" as BookingMode,
+                      label: "Weekly",
+                      icon: "📆",
+                      desc: "7-day trips",
+                    },
+                    {
+                      value: "monthly" as BookingMode,
+                      label: "Monthly",
+                      icon: "📊",
+                      desc: "Long-term usage",
+                    },
+                  ].map((mode) => (
+                    <button
+                      key={mode.value}
+                      type="button"
+                      onClick={() => setRentalMode(mode.value)}
+                      className={`p-3 rounded-xl border text-left transition-all transform hover:-translate-y-0.5 ${
+                        rentalMode === mode.value
+                          ? "border-orange-500 bg-orange-500/10 shadow-lg shadow-orange-500/30"
+                          : "border-slate-700 bg-slate-900 hover:border-orange-400/70"
+                      }`}
+                    >
+                      <div className="text-xl mb-1">{mode.icon}</div>
+                      <div className="text-xs font-semibold text-slate-100">
+                        {mode.label}
+                      </div>
+                      <div className="text-[11px] text-slate-400 mt-1">
+                        {mode.desc}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Start Date */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label
+                    htmlFor="startDate"
+                    className="block text-xs font-semibold text-slate-200 mb-2"
+                  >
+                    📍 Start Date
+                  </label>
+                  <input
+                    type="date"
+                    id="startDate"
+                    min={getTodayDate()}
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className={`w-full px-3 py-2.5 text-sm rounded-lg bg-slate-900 border ${
+                      validationErrors.startDate
+                        ? "border-red-500"
+                        : "border-slate-700"
+                    } text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500`}
+                  />
+                  {validationErrors.startDate && (
+                    <p className="mt-1 text-[11px] text-red-400">
+                      ❌ {validationErrors.startDate}
+                    </p>
+                  )}
+                </div>
+
+                {/* Daily & Hourly pick-up time */}
+                {(rentalMode === "hourly" || rentalMode === "daily") && (
+                  <div>
+                    <label
+                      htmlFor="startTime"
+                      className="block text-xs font-semibold text-slate-200 mb-2"
+                    >
+                      ⏰ Pick-up Time
+                    </label>
+                    <input
+                      type="time"
+                      id="startTime"
+                      value={startTime}
+                      onChange={(e) => setStartTime(e.target.value)}
+                      className={`w-full px-3 py-2.5 text-sm rounded-lg bg-slate-900 border ${
+                        validationErrors.startTime
+                          ? "border-red-500"
+                          : "border-slate-700"
+                      } text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500`}
+                    />
+                    {validationErrors.startTime && (
+                      <p className="mt-1 text-[11px] text-red-400">
+                        ❌ {validationErrors.startTime}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* MODE SPECIFIC BLOCKS */}
+              {rentalMode === "hourly" && (
+                <>
+                  <div className="bg-blue-500/10 border border-blue-500/40 rounded-xl p-3 text-xs text-blue-100">
+                    <strong>⏱️ Hourly Rental:</strong> Choose exact pick-up and
+                    drop-off time. You will be billed for every started hour.
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label htmlFor="endDate" className="block text-sm font-medium text-gray-700">
-                        End Date
+                      <label
+                        htmlFor="endDate"
+                        className="block text-xs font-semibold text-slate-200 mb-2"
+                      >
+                        📍 End Date
                       </label>
                       <input
                         type="date"
                         id="endDate"
-                        name="endDate"
-                        min={formData.startDate || getTodayDate()}
-                        value={formData.endDate}
-                        onChange={handleChange}
-                        className={`mt-1 block w-full px-3 py-2 border ${
-                          validationErrors.endDate ? 'border-red-300' : 'border-gray-300'
-                        } rounded-md shadow-sm focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm`}
+                        min={startDate || getTodayDate()}
+                        value={endDate}
+                        onChange={(e) => setEndDate(e.target.value)}
+                        className={`w-full px-3 py-2.5 text-sm rounded-lg bg-slate-900 border ${
+                          validationErrors.endDate
+                            ? "border-red-500"
+                            : "border-slate-700"
+                        } text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500`}
                       />
+                      {validationErrors.endDate && (
+                        <p className="mt-1 text-[11px] text-red-400">
+                          ❌ {validationErrors.endDate}
+                        </p>
+                      )}
                     </div>
                     <div>
-                      <label htmlFor="endTime" className="block text-sm font-medium text-gray-700">
-                        End Time
+                      <label
+                        htmlFor="endTime"
+                        className="block text-xs font-semibold text-slate-200 mb-2"
+                      >
+                        ⏰ Drop-off Time
                       </label>
                       <input
                         type="time"
                         id="endTime"
-                        name="endTime"
-                        value={formData.endTime}
-                        onChange={handleChange}
-                        className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                        value={endTime}
+                        onChange={(e) => setEndTime(e.target.value)}
+                        className={`w-full px-3 py-2.5 text-sm rounded-lg bg-slate-900 border ${
+                          validationErrors.endTime
+                            ? "border-red-500"
+                            : "border-slate-700"
+                        } text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500`}
                       />
+                      {validationErrors.endTime && (
+                        <p className="mt-1 text-[11px] text-red-400">
+                          ❌ {validationErrors.endTime}
+                        </p>
+                      )}
                     </div>
                   </div>
-                  {validationErrors.endDate && (
-                    <p className="mt-2 text-sm text-red-600">{validationErrors.endDate}</p>
-                  )}
+                </>
+              )}
 
+              {rentalMode === "daily" && (
+                <>
+                  <div className="bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-3 text-xs text-emerald-100">
+                    <strong>📅 Daily Rental:</strong> Pick a start date & time,
+                    and an end date. You must return the bike by{" "}
+                    <strong>11:59 PM</strong> on the end date.
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label
+                        htmlFor="endDate"
+                        className="block text-xs font-semibold text-slate-200 mb-2"
+                      >
+                        📍 End Date (Return by 11:59 PM)
+                      </label>
+                      <input
+                        type="date"
+                        id="endDate"
+                        min={startDate || getTodayDate()}
+                        value={endDate}
+                        onChange={(e) => setEndDate(e.target.value)}
+                        className={`w-full px-3 py-2.5 text-sm rounded-lg bg-slate-900 border ${
+                          validationErrors.endDate
+                            ? "border-red-500"
+                            : "border-slate-700"
+                        } text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500`}
+                      />
+                      {validationErrors.endDate && (
+                        <p className="mt-1 text-[11px] text-red-400">
+                          ❌ {validationErrors.endDate}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex items-end text-[11px] text-slate-400">
+                      <p>
+                        Tip: For multi-day trips, select a later end date. Price
+                        will adjust automatically based on number of days.
+                      </p>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {rentalMode === "weekly" && (
+                <>
+                  <div className="bg-purple-500/10 border border-purple-500/40 rounded-xl p-3 text-xs text-purple-100">
+                    <strong>📆 Weekly Rental:</strong> Each week = 7 days from
+                    your start date. Return time is 11:59 PM on the final day.
+                  </div>
                   <div>
-                    <label htmlFor="notes" className="block text-sm font-medium text-gray-700">
-                      Special Requirements (Optional)
+                    <label
+                      htmlFor="numberOfWeeks"
+                      className="block text-xs font-semibold text-slate-200 mb-2"
+                    >
+                      📊 Number of Weeks
                     </label>
-                    <textarea
-                      id="notes"
-                      name="notes"
-                      rows={3}
-                      value={formData.notes}
-                      onChange={handleChange}
-                      placeholder="Any special requests or requirements..."
-                      className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
-                    />
-                  </div>
-
-                  {/* Price Calculation */}
-                  {calculatedPrice && (
-                    <div className="bg-orange-50 rounded-lg p-4">
-                      <h5 className="font-medium text-gray-900 mb-2">Booking Summary</h5>
-                      <div className="space-y-2 text-sm">
-                        <div className="flex justify-between">
-                          <span className="text-gray-600">Rental Type:</span>
-                          <span className="font-medium">{calculatedPrice.rentType}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-gray-600">Duration:</span>
-                          <span className="font-medium">{calculatedPrice.duration}</span>
-                        </div>
-                        {calculatedPrice.rentType === 'Hourly' && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-600">Rate:</span>
-                            <span className="font-medium">₹{bike.hourlyRent}/hour</span>
-                          </div>
-                        )}
-                        {calculatedPrice.rentType === 'Daily' && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-600">Rate:</span>
-                            <span className="font-medium">₹{bike.dailyRent}/day</span>
-                          </div>
-                        )}
-                        <div className="flex justify-between pt-2 border-t border-orange-200">
-                          <span className="font-medium text-gray-900">Total Amount:</span>
-                          <span className="text-lg font-bold text-orange-600">
-                            ₹{calculatedPrice.total.toLocaleString()}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="flex space-x-4">
-                    <button
-                      type="button"
-                      onClick={() => navigate(-1)}
-                      className="flex-1 py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500"
+                    <select
+                      id="numberOfWeeks"
+                      value={numberOfWeeks}
+                      onChange={(e) => setNumberOfWeeks(Number(e.target.value))}
+                      className="w-full px-3 py-2.5 text-sm rounded-lg bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={isLoading || !calculatedPrice}
-                      className="flex-1 py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-orange-600 hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {isLoading ? 'Confirming...' : 'Confirm Booking'}
-                    </button>
+                      {Array.from({ length: 10 }, (_, i) => i + 1).map(
+                        (week) => (
+                          <option key={week} value={week}>
+                            {week} week{week > 1 ? "s" : ""} ({week * 7} days)
+                          </option>
+                        )
+                      )}
+                    </select>
                   </div>
-                </form>
+                </>
+              )}
+
+              {rentalMode === "monthly" && (
+                <>
+                  <div className="bg-indigo-500/10 border border-indigo-500/40 rounded-xl p-3 text-xs text-indigo-100">
+                    <strong>📊 Monthly Rental:</strong> Each month = 30 days
+                    from your start date. Perfect for long-term usage.
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="numberOfMonths"
+                      className="block text-xs font-semibold text-slate-200 mb-2"
+                    >
+                      📊 Number of Months
+                    </label>
+                    <select
+                      id="numberOfMonths"
+                      value={numberOfMonths}
+                      onChange={(e) =>
+                        setNumberOfMonths(Number(e.target.value))
+                      }
+                      className="w-full px-3 py-2.5 text-sm rounded-lg bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    >
+                      {Array.from({ length: 10 }, (_, i) => i + 1).map(
+                        (month) => (
+                          <option key={month} value={month}>
+                            {month} month{month > 1 ? "s" : ""} (
+                            {month * 30} days)
+                          </option>
+                        )
+                      )}
+                    </select>
+                  </div>
+                </>
+              )}
+
+              {/* Notes */}
+              <div>
+                <label
+                  htmlFor="notes"
+                  className="block text-xs font-semibold text-slate-200 mb-2"
+                >
+                  📝 Special Requirements (Optional)
+                </label>
+                <textarea
+                  id="notes"
+                  rows={3}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Any specific requests, pick-up notes, helmet requirements, etc."
+                  className="w-full px-3 py-2.5 text-sm rounded-lg bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500 resize-none"
+                />
               </div>
-            </div>
+
+              {/* Price Summary */}
+              {calculatedPrice && !calculatedPrice.error && (
+                <div className="bg-gradient-to-r from-orange-500/10 via-amber-400/10 to-yellow-400/10 border border-orange-400/60 rounded-2xl p-5 mt-2">
+                  <div className="flex items-center justify-between mb-3">
+                    <div>
+                      <p className="text-xs text-orange-200 uppercase tracking-[0.2em]">
+                        Booking Summary
+                      </p>
+                      <p className="text-sm font-semibold text-slate-50">
+                        {rentalMode.charAt(0).toUpperCase() +
+                          rentalMode.slice(1)}{" "}
+                        plan
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[11px] text-slate-200">
+                        Estimated Total
+                      </p>
+                      <p className="text-2xl font-extrabold text-orange-400 drop-shadow-sm">
+                        ₹{calculatedPrice.finalAmount.toLocaleString("en-IN")}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 text-[11px] text-slate-100">
+                    <div className="space-y-1">
+                      <p className="text-slate-300">From</p>
+                      <p className="font-semibold">
+                        {calculatedPrice.startDate}
+                        {rentalMode === "hourly" || rentalMode === "daily"
+                          ? ` • ${startTime}`
+                          : ""}
+                      </p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-slate-300">To</p>
+                      <p className="font-semibold">
+                        {calculatedPrice.endDate}
+                        {rentalMode === "hourly" ? ` • ${endTime}` : " • 23:59"}
+                      </p>
+                    </div>
+
+                    <div className="space-y-1">
+                      <p className="text-slate-300">Duration</p>
+                      {calculatedPrice.totalHours && rentalMode === "hourly" && (
+                        <p className="font-semibold">
+                          {calculatedPrice.totalHours} hour
+                          {calculatedPrice.totalHours > 1 ? "s" : ""}
+                        </p>
+                      )}
+                      {calculatedPrice.totalDays &&
+                        (rentalMode === "daily" ||
+                          rentalMode === "weekly" ||
+                          rentalMode === "monthly") && (
+                          <p className="font-semibold">
+                            {calculatedPrice.totalDays} day
+                            {calculatedPrice.totalDays > 1 ? "s" : ""}
+                          </p>
+                        )}
+                    </div>
+
+                    <div className="space-y-1">
+                      <p className="text-slate-300">Plan Type</p>
+                      <p className="font-semibold capitalize">
+                        {rentalMode}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+
+
+              {/* Buttons */}
+              <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => navigate(-1)}
+                  className="flex-1 py-2.5 text-sm font-semibold rounded-xl border border-slate-700 text-slate-100 bg-slate-900 hover:bg-slate-800 hover:border-slate-500 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={
+                    isLoading || !calculatedPrice || Boolean(calculatedPrice.error)
+                  }
+                  className="flex-1 py-2.5 text-sm font-semibold rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 shadow-lg shadow-orange-500/40 hover:from-orange-600 hover:to-amber-600 disabled:opacity-60 disabled:cursor-not-allowed transition-all"
+                >
+                  {isLoading ? "⏳ Confirming..." : "✓ Confirm Booking"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       </div>

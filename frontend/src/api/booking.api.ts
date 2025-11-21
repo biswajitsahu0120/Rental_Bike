@@ -27,13 +27,11 @@ export const bookingApi = {
     return response.data;
   },
 
-  // Admin cancel booking - can cancel any booking
   adminCancelBooking: async (id: string) => {
     const response = await api.patch<ApiResponse<Booking>>(`/bookings/admin/${id}/cancel`);
     return response.data;
   },
 
-  // Admin endpoints
   getAll: async (params?: { status?: string; startDate?: string; endDate?: string }) => {
     const response = await api.get<ApiResponse<Booking[]>>('/bookings/all', { params });
     return response.data;
@@ -60,5 +58,13 @@ export const bookingApi = {
     });
     return response.data;
   },
-};
 
+  // ⭐ NEW: Extend rental
+  extendBooking: async (id: string, endDate: string) => {
+    const response = await api.patch<ApiResponse<Booking>>(`/bookings/${id}/extend`, {
+      endDate
+    });
+    return response.data;
+  },
+
+};

@@ -1,3 +1,4 @@
+// filepath: /Users/biswajitsahu/Desktop/Rental_bike/frontend/src/pages/customer/BikeDetailPage.tsx
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useBikeStore } from '../../store/bikeStore';
@@ -16,199 +17,297 @@ const BikeDetailPage: React.FC = () => {
   }, [id, fetchBikeById]);
 
   if (isLoading) return <LoadingPage />;
-  if (!currentBike) return <div className="text-center py-12">Bike not found</div>;
+
+  if (!currentBike) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+        <div className="bg-white shadow-md rounded-xl p-8 text-center max-w-md w-full">
+          <p className="text-lg font-semibold text-gray-800 mb-2">Bike not found</p>
+          <p className="text-gray-500 mb-6">
+            The bike you’re looking for may have been removed or is temporarily unavailable.
+          </p>
+          <button
+            onClick={() => navigate('/bikes')}
+            className="px-5 py-2 rounded-lg bg-orange-600 text-white font-semibold hover:bg-orange-700 transition"
+          >
+            Back to Bikes
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const images = currentBike.images && currentBike.images.length > 0 ? currentBike.images : [];
+  const hasImages = images.length > 0;
+
+  const handlePrevImage = () => {
+    setCurrentImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
+  };
+
+  const handleNextImage = () => {
+    setCurrentImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
+  };
+
+  const formatDate = (d: string | Date) =>
+    new Date(d).toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <button
-        onClick={() => navigate('/bikes')}
-        className="mb-6 text-primary-600 hover:text-primary-700 flex items-center"
-      >
-        ← Back to Bikes
-      </button>
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Back Button */}
+        <button
+          onClick={() => navigate('/bikes')}
+          className="mb-6 inline-flex items-center text-sm font-medium text-gray-600 hover:text-gray-900"
+        >
+          <span className="mr-2 text-lg">←</span>
+          Back to Bikes
+        </button>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <div>
-          {/* Image Carousel */}
-          <div className="relative bg-gray-100 rounded-lg overflow-hidden shadow-lg">
-            {currentBike.images && currentBike.images.length > 0 ? (
-              <>
-                <img
-                  src={currentBike.images[currentImageIndex]}
-                  alt={`${currentBike.name} - ${currentImageIndex + 1}`}
-                  className="w-full h-96 object-cover"
-                />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
+          {/* LEFT: Image Gallery */}
+          <div className="space-y-4">
+            <div className="relative bg-white rounded-2xl shadow-lg overflow-hidden">
+              {hasImages ? (
+                <>
+                  <img
+                    src={images[currentImageIndex]}
+                    alt={`${currentBike.name} - ${currentImageIndex + 1}`}
+                    className="w-full h-96 object-cover"
+                  />
 
-                {/* Previous/Next Buttons */}
-                {currentBike.images.length > 1 && (
-                  <>
-                    <button
-                      onClick={() => setCurrentImageIndex((prev) =>
-                        prev === 0 ? currentBike.images.length - 1 : prev - 1
-                      )}
-                      className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full transition"
-                    >
-                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                      </svg>
-                    </button>
-                    <button
-                      onClick={() => setCurrentImageIndex((prev) =>
-                        prev === currentBike.images.length - 1 ? 0 : prev + 1
-                      )}
-                      className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full transition"
-                    >
-                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                      </svg>
-                    </button>
-                  </>
-                )}
-
-                {/* Image Indicators */}
-                {currentBike.images.length > 1 && (
-                  <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2">
-                    {currentBike.images.map((_, index) => (
+                  {/* Prev / Next */}
+                  {images.length > 1 && (
+                    <>
                       <button
-                        key={index}
-                        onClick={() => setCurrentImageIndex(index)}
-                        className={`w-3 h-3 rounded-full transition ${
-                          index === currentImageIndex
-                            ? 'bg-orange-600 scale-110'
-                            : 'bg-white/50 hover:bg-white/70'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                )}
+                        onClick={handlePrevImage}
+                        className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white text-gray-800 shadow-md rounded-full p-2 transition"
+                      >
+                        <svg
+                          className="w-5 h-5"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M15 19l-7-7 7-7"
+                          />
+                        </svg>
+                      </button>
+                      <button
+                        onClick={handleNextImage}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white text-gray-800 shadow-md rounded-full p-2 transition"
+                      >
+                        <svg
+                          className="w-5 h-5"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M9 5l7 7-7 7"
+                          />
+                        </svg>
+                      </button>
+                    </>
+                  )}
 
-                {/* Image Counter */}
-                {currentBike.images.length > 1 && (
-                  <div className="absolute top-4 right-4 bg-black/50 text-white px-3 py-1 rounded-full text-sm">
-                    {currentImageIndex + 1} / {currentBike.images.length}
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="w-full h-96 flex items-center justify-center bg-gray-200">
-                <span className="text-gray-500">No image available</span>
+                  {/* Counter */}
+                  {images.length > 1 && (
+                    <div className="absolute top-4 right-4 bg-black/60 text-white text-xs px-3 py-1 rounded-full">
+                      {currentImageIndex + 1} / {images.length}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="w-full h-96 flex items-center justify-center bg-gray-100">
+                  <span className="text-gray-400 text-sm">No image available</span>
+                </div>
+              )}
+            </div>
+
+            {/* Thumbnails */}
+            {images.length > 1 && (
+              <div className="grid grid-cols-4 sm:grid-cols-5 gap-3">
+                {images.map((img, index) => (
+                  <button
+                    key={index}
+                    onClick={() => setCurrentImageIndex(index)}
+                    className={`relative rounded-xl overflow-hidden border transition ${
+                      index === currentImageIndex
+                        ? 'border-orange-500 shadow-md'
+                        : 'border-transparent opacity-70 hover:opacity-100'
+                    }`}
+                  >
+                    <img
+                      src={img}
+                      alt={`${currentBike.name} thumbnail ${index + 1}`}
+                      className="w-full h-20 object-cover"
+                    />
+                  </button>
+                ))}
               </div>
             )}
           </div>
 
-          {/* Thumbnail Gallery */}
-          {currentBike.images && currentBike.images.length > 1 && (
-            <div className="mt-4 grid grid-cols-3 gap-2">
-              {currentBike.images.map((image, index) => (
-                <button
-                  key={index}
-                  onClick={() => setCurrentImageIndex(index)}
-                  className={`relative rounded-lg overflow-hidden transition ${
-                    index === currentImageIndex
-                      ? 'ring-2 ring-orange-600'
-                      : 'opacity-60 hover:opacity-100'
+          {/* RIGHT: Details */}
+          <div className="space-y-6">
+            {/* Title + Badges */}
+            <div>
+              <div className="flex items-center gap-3 mb-2">
+                <h1 className="text-3xl font-bold text-gray-900">{currentBike.name}</h1>
+                <span
+                  className={`px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide ${
+                    currentBike.available
+                      ? 'bg-green-100 text-green-700'
+                      : 'bg-red-100 text-red-700'
                   }`}
                 >
-                  <img
-                    src={image}
-                    alt={`${currentBike.name} thumbnail ${index + 1}`}
-                    className="w-full h-24 object-cover"
-                  />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div>
-          <h1 className="text-3xl font-bold mb-4">{currentBike.name}</h1>
-          <div className="flex items-center gap-4 mb-6">
-            <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
-              currentBike.available
-                ? 'bg-green-100 text-green-800'
-                : 'bg-gray-100 text-gray-800'
-            }`}>
-              {currentBike.available ? 'Available' : 'Rented'}
-            </span>
-            <span className="bg-primary-100 text-primary-800 px-3 py-1 rounded-full text-sm font-semibold">
-              {currentBike.category}
-            </span>
-          </div>
-
-          <div className="bg-gray-50 rounded-lg p-6 mb-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Rental Rates</h3>
-            <div className="space-y-3">
-              <div className="flex justify-between items-center pb-3 border-b border-gray-200">
-                <span className="text-gray-600">Hourly</span>
-                <span className="text-xl font-bold text-orange-600">
-                  ₹{Number(currentBike.hourlyRent)}/hour
+                  {currentBike.available ? 'Available' : 'Not Available'}
                 </span>
               </div>
-              <div className="flex justify-between items-center pb-3 border-b border-gray-200">
-                <span className="text-gray-600">Daily</span>
-                <span className="text-xl font-bold text-orange-600">
-                  ₹{Number(currentBike.dailyRent)}/day
-                </span>
-              </div>
-              <div className="flex justify-between items-center pb-3 border-b border-gray-200">
-                <span className="text-gray-600">Weekly</span>
-                <span className="text-xl font-bold text-orange-600">
-                  ₹{Number(currentBike.weeklyRent)}/week
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600">Monthly</span>
-                <span className="text-xl font-bold text-orange-600">
-                  ₹{Number(currentBike.monthlyRent)}/month
-                </span>
-              </div>
-            </div>
-            <div className="mt-6 p-4 bg-orange-50 rounded-lg">
-              <p className="text-sm text-gray-700">
-                <span className="font-semibold">💡 Tip:</span> Rent for less than 24 hours?
-                You'll be charged hourly at ₹{Number(currentBike.hourlyRent)}/hour!
+              <p className="text-gray-600 text-sm">
+                {currentBike.model} • {currentBike.engineCC} • {currentBike.category}
               </p>
             </div>
-          </div>
 
-          <div className="mb-6">
-            <h2 className="text-xl font-semibold mb-3">Specifications</h2>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <span className="font-semibold text-gray-700">Model:</span>
-                <p className="text-gray-900">{currentBike.model}</p>
+            {/* Pricing Card */}
+            <div className="bg-white rounded-2xl shadow-md border border-gray-100 p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-semibold text-gray-900">Rental Plans</h2>
+                <span className="text-xs px-3 py-1 rounded-full bg-orange-50 text-orange-700 font-semibold">
+                  Flexible pricing
+                </span>
               </div>
-              <div>
-                <span className="font-semibold text-gray-700">Engine:</span>
-                <p className="text-gray-900">{currentBike.engineCC}</p>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+                <div className="rounded-xl border border-gray-100 p-3 bg-gray-50">
+                  <p className="text-xs text-gray-500 uppercase tracking-wide">Hourly</p>
+                  <p className="text-lg font-bold text-orange-600">
+                    ₹{Number(currentBike.hourlyRent)}
+                  </p>
+                  <p className="text-[11px] text-gray-500 mt-1">Per hour</p>
+                </div>
+                <div className="rounded-xl border border-gray-100 p-3 bg-gray-50">
+                  <p className="text-xs text-gray-500 uppercase tracking-wide">Daily</p>
+                  <p className="text-lg font-bold text-gray-900">
+                    ₹{Number(currentBike.dailyRent)}
+                  </p>
+                  <p className="text-[11px] text-gray-500 mt-1">Per day</p>
+                </div>
+                <div className="rounded-xl border border-gray-100 p-3 bg-gray-50">
+                  <p className="text-xs text-gray-500 uppercase tracking-wide">Weekly</p>
+                  <p className="text-lg font-bold text-gray-900">
+                    ₹{Number(currentBike.weeklyRent)}
+                  </p>
+                  <p className="text-[11px] text-gray-500 mt-1">7 days</p>
+                </div>
+                <div className="rounded-xl border border-gray-100 p-3 bg-gray-50">
+                  <p className="text-xs text-gray-500 uppercase tracking-wide">Monthly</p>
+                  <p className="text-lg font-bold text-gray-900">
+                    ₹{Number(currentBike.monthlyRent)}
+                  </p>
+                  <p className="text-[11px] text-gray-500 mt-1">30 days</p>
+                </div>
               </div>
-              <div>
-                <span className="font-semibold text-gray-700">Fuel Type:</span>
-                <p className="text-gray-900">{currentBike.fuelType}</p>
-              </div>
-              <div>
-                <span className="font-semibold text-gray-700">Condition:</span>
-                <p className="text-gray-900">{currentBike.condition}</p>
-              </div>
-              <div>
-                <span className="font-semibold text-gray-700">Registration:</span>
-                <p className="text-gray-900">{currentBike.registrationNo}</p>
-              </div>
-              <div>
-                <span className="font-semibold text-gray-700">Reg. Date:</span>
-                <p className="text-gray-900">{new Date(currentBike.registrationDate).toLocaleDateString()}</p>
+
+              <div className="mt-2 p-3 rounded-xl bg-orange-50 border border-orange-100 text-sm text-gray-700">
+                <span className="font-semibold mr-1">💡 Tip:</span>
+                For short rides, hourly is best. For trips longer than 3–4 days, weekly or monthly
+                plans are more economical.
               </div>
             </div>
-          </div>
 
-          {currentBike.available && (
-            <Link
-              to={`/booking/${currentBike.id}`}
-              className="block btn-primary text-center text-lg py-3"
-            >
-              Book This Bike
-            </Link>
-          )}
+            {/* Specifications */}
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">Bike Specifications</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <div>
+                  <p className="text-gray-500">Model</p>
+                  <p className="font-medium text-gray-900">{currentBike.model}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">Engine Capacity</p>
+                  <p className="font-medium text-gray-900">{currentBike.engineCC}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">Fuel Type</p>
+                  <p className="font-medium text-gray-900">{currentBike.fuelType}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">Condition</p>
+                  <p className="font-medium text-gray-900">{currentBike.condition}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">Registration Number</p>
+                  <p className="font-medium text-gray-900">{currentBike.registrationNo}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">Registration Date</p>
+                  <p className="font-medium text-gray-900">
+                    {formatDate(currentBike.registrationDate)}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Extra Info / Policies */}
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 space-y-3 text-sm text-gray-700">
+              <h3 className="text-sm font-semibold text-gray-900 mb-1">Rental Information</h3>
+              <ul className="list-disc list-inside space-y-1">
+                <li>Valid driving license is mandatory at the time of pickup.</li>
+                <li>Security deposit may be applicable depending on rental plan.</li>
+                <li>Helmet is provided for the primary rider (extra helmet on request).</li>
+                <li>Fuel is not included; please return with similar fuel level.</li>
+              </ul>
+            </div>
+
+            {/* Actions */}
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+              {currentBike.available ? (
+                <>
+                  <Link
+                    to={`/booking/${currentBike.id}`}
+                    className="flex-1 inline-flex items-center justify-center px-4 py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-semibold text-sm shadow-sm transition"
+                  >
+                    Book This Bike
+                  </Link>
+                  <button
+                    type="button"
+                    className="flex-1 inline-flex items-center justify-center px-4 py-3 rounded-xl border border-gray-300 bg-white text-gray-800 text-sm font-medium hover:bg-gray-50 transition"
+                    onClick={() => navigate('/bikes')}
+                  >
+                    Browse Other Bikes
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="flex-1 inline-flex items-center justify-center px-4 py-3 rounded-xl border border-gray-300 bg-white text-gray-800 text-sm font-medium hover:bg-gray-50 transition"
+                    onClick={() => navigate('/bikes')}
+                  >
+                    View Available Bikes
+                  </button>
+                  <Link
+                    to="/support"
+                    className="flex-1 inline-flex items-center justify-center px-4 py-3 rounded-xl bg-gray-900 hover:bg-black text-white font-semibold text-sm shadow-sm transition"
+                  >
+                    Contact Support
+                  </Link>
+                </>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -216,4 +315,3 @@ const BikeDetailPage: React.FC = () => {
 };
 
 export default BikeDetailPage;
-
